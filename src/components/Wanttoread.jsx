@@ -52,7 +52,11 @@ export default function WanttoRead({
             <DropdownMenuItem
               variant="destructive"
               disabled={!onRemove}
-              onSelect={() => onRemove?.(book)}
+              onClick={(e) => {
+  e.stopPropagation();
+  console.log("[WantToRead] Remove clicked", book);
+  onRemove?.(book);
+}}
               className="
                 cursor-pointer gap-2 rounded-lg
                 px-3 py-2.5 text-xs

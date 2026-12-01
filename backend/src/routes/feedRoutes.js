@@ -135,12 +135,30 @@ router.get("/reviews/test", async (req, res) => {
       if (!rewardName) return null;
       const match = rewardName.match(/^TITLE_TOP_([123])_(OCT|NOV|DEC)_(2026)$/);
       if (!match) return null;
-      const rank = Number(match[1]);
-      return {
-        id: `TOP_${rank}_${match[2]}_${match[3]}`,
-        name: ["ราชานักรีวิว", "ยอดนักรีวิว", "ดาวรุ่งนักรีวิว"][rank - 1],
-        color: ["gold", "silver", "bronze"][rank - 1],
-      };
+      
+const rank = Number(match[1]);
+
+const monthNames = {
+  OCT: "ต.ค.",
+  NOV: "พ.ย.",
+  DEC: "ธ.ค.",
+};
+
+const month = monthNames[match[2]];
+const year = Number(match[3]) + 543;
+
+const titleName = [
+  "ราชานักรีวิว",
+  "ยอดนักรีวิว",
+  "ดาวรุ่งนักรีวิว"
+][rank - 1];
+
+return {
+  id: `TOP_${rank}_${match[2]}_${match[3]}`,
+  name: `${titleName} ${month} ${year}`,
+  color: ["gold", "silver", "bronze"][rank - 1],
+};
+
     };
 
     const reviewIds = reviews.map(

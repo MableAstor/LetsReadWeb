@@ -646,13 +646,15 @@ export default function Swipeforbooks() {
 
   return (
     <div
-      className="
-        relative isolate min-h-dvh w-full overflow-x-hidden
-        bg-gradient-to-tr from-[#ffe8df] via-[#fcd8cd] to-[#fdedcd]
-        px-3 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))]
-        font-sans sm:px-6 sm:py-6 lg:pb-8
-      "
-    >
+  className="
+    relative isolate min-h-dvh
+    w-screen max-w-none left-1/2 -translate-x-1/2
+    overflow-x-hidden
+    bg-gradient-to-tr from-[#ffe8df] via-[#fcd8cd] to-[#fdedcd]
+    px-3 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))]
+    font-sans sm:px-6 sm:py-6 lg:pb-8
+  "
+>
       {/* Background decorations */}
       <div className="pointer-events-none absolute -top-20 -left-20 -z-10 h-80 w-80 rounded-full bg-pink-200/40 blur-3xl" />
       <div className="pointer-events-none absolute top-1/2 -right-20 -z-10 h-96 w-96 rounded-full bg-amber-200/40 blur-3xl" />
@@ -725,27 +727,41 @@ export default function Swipeforbooks() {
 
         <main className="grid w-full min-w-0 grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-2 lg:gap-8">
           <section className="flex w-full min-w-0 flex-col items-center gap-3">
+            <div
+    className="relative flex w-full justify-center overflow-hidden py-2"
+  >
+    <div
+      className={`
+        w-full max-w-[340px]
+        transition-opacity duration-200
+        ${isSelectingNext
+          ? "opacity-0 pointer-events-none"
+          : "opacity-100"}
+      `}
+    >
             <SwipeBookCard
-              currentBook={currentBook}
-              category={category}
-              subcategories={subcategories}
-              likedCount={likedBooks.length}
-              dragX={dragX}
-              isDragging={isDragging}
-              isSelectingNext={
-                isSelectingNext ||
-                sessionLoading ||
-                !userId ||
-                pendingSwipeRef.current != null
-              }
-              isPaused={isPaused}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerCancel}
-              onLike={handleLike}
-              onDislike={handleDislike}
-            />
+        currentBook={currentBook}
+        category={category}
+        subcategories={subcategories}
+        likedCount={likedBooks.length}
+        dragX={dragX}
+        isDragging={isDragging}
+        isSelectingNext={
+          isSelectingNext ||
+          sessionLoading ||
+          !userId ||
+          pendingSwipeRef.current != null
+        }
+        isPaused={isPaused}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onLike={handleLike}
+        onDislike={handleDislike}
+      />
+      </div>
+      </div>
 
             <div className="w-full max-w-[340px] space-y-2 text-center">
               <p className="rounded-full bg-white/60 px-3 py-2 text-[11px] text-gray-600">
