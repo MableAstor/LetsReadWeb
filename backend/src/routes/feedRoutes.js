@@ -310,85 +310,55 @@ router.post("/reviews/test", async (req, res) => {
       });
     }
 
-    const categoryIds = {
-      Mystery: 1,
-      Fantasy: 2,
-      Horror: 3,
-      "Historical Fiction": 4,
-      Yaoi: 5,
-      Yuri: 6,
-      Romance: 7,
-    };
+    let categoryName = "";
+let categoriseId = null;
+let selectedSubCategories = [];
 
-    const categoryName = String(
-      mainCategory || ""
-    ).trim();
+if (newBook != null) {
+  categoryName = String(mainCategory || "").trim();
 
-    const categoriseId = categoryIds[categoryName];
+  const { data: category, error } = await supabaseAdmin
+    .from("Categorise")
+    .select("CategoriseID")
+    .eq("Categorise_Name", categoryName)
+    .maybeSingle();
 
-    if (!categoriseId) {
-      return res.status(400).json({
-        success: false,
-        message: "กรุณาเลือกหมวดหมู่หลักที่ถูกต้อง",
-      });
-    }
+  if (error) throw error;
 
-    const allowedSubCategories = [
-      "Drama",
-      "Feel Good",
-      "Comedy",
-      "Adventure",
-      "Action",
-      "Psychological",
-      "Suspense",
-      "Dark",
-      "Slice of Life",
-      "Supernatural",
-    ];
+  if (!category) {
+    return res.status(400).json({
+      success: false,
+      message: "กรุณาเลือกหมวดหมู่หลักที่ถูกต้อง",
+    });
+  }
 
-    const rawSubCategories = Array.isArray(subCategories)
-      ? subCategories
-      : String(subCategory || "").split(",");
+  categoriseId = category.CategoriseID;
 
-    const selectedSubCategories = [
-      ...new Set(
-        rawSubCategories
-          .map((item) => String(item).trim())
-          .filter(Boolean)
-      ),
-    ];
+  selectedSubCategories = [
+    ...new Set(
+      (Array.isArray(subCategories) ? subCategories : [])
+        .map(item => String(item).trim())
+        .filter(Boolean)
+    ),
+  ];
 
-    if (
-      selectedSubCategories.length < 1 ||
-      selectedSubCategories.length > 3
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "กรุณาเลือกหมวดรองตั้งแต่ 1 ถึง 3 หมวด",
-      });
-    }
+  if (
+    selectedSubCategories.length < 1 ||
+    selectedSubCategories.length > 3
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "กรุณาเลือกหมวดรอง 1–3 หมวด",
+    });
+  }
+}
 
-    const invalidSubCategories =
-      selectedSubCategories.filter(
-        (category) =>
-          !allowedSubCategories.includes(category)
-      );
-
-    if (invalidSubCategories.length) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "พบหมวดรองที่ไม่ถูกต้อง: " +
-          invalidSubCategories.join(", "),
-      });
-    }
-
-    if (!reviewText?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "กรุณากรอกข้อความรีวิว",
-      });
-    }
+if (!reviewText?.trim()) {
+  return res.status(400).json({
+    success: false,
+    message: "กรุณากรอกข้อความรีวิว",
+  });
+}
 
     const numericRating = Number(rating);
 
@@ -547,9 +517,34 @@ router.post("/reviews/test", async (req, res) => {
       }
 
       selectedBook = existingBook;
+
+      const [mainResult, subResult] = await Promise.all([
+  supabaseAdmin
+    .from("Book_Categorise")
+    .select("Categorise(Categorise_Name)")
+    .eq("BooksID", selectedBook.BooksID),
+
+  supabaseAdmin
+    .from("Book_Subcategorise")
+    .select("Subcategorise(Subcategorise_Name)")
+    .eq("BooksID", selectedBook.BooksID),
+]);
+
+if (mainResult.error) throw mainResult.error;
+if (subResult.error) throw subResult.error;
+
+categoryName = (mainResult.data || [])
+  .map(item => item.Categorise?.Categorise_Name)
+  .filter(Boolean)
+  .join(", ");
+
+selectedSubCategories = (subResult.data || [])
+  .map(item => item.Subcategorise?.Subcategorise_Name)
+  .filter(Boolean);
     }
 
     // เชื่อมหมวดหมู่รองกับหนังสือ
+    if (createdBookId !== null){
     subcategoryBookId = selectedBook.BooksID;
 
     const {
@@ -637,6 +632,7 @@ router.post("/reviews/test", async (req, res) => {
         insertedLinks || []
       ).map((item) => item.SubcategoriseID);
     }
+  }
 
     // บันทึกรีวิว
     const {

@@ -146,7 +146,7 @@ export const Headbar = () => {
           </Button>
 
           {/* รูปโปรไฟล์ ไม่มีกรอบ */}
-          <Link to="/profile">
+          <Link to="/settings">
             <UserAvatar
               avatarUrl={profile?.User_Avatar_URL}
               userName={profile?.User_Name || userName}

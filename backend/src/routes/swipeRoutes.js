@@ -10,6 +10,12 @@ const CHUNK_SIZE = 150;
 const DISLIKE_WEIGHT = 0.75;
 const SMOOTHING = 2;
 
+const categoryNameCache = new Map();
+const CATEGORY_CACHE_TTL = 5 * 60 * 1000;
+
+const bookMappingCache = new Map();
+const BOOK_MAPPING_CACHE_TTL = 5 * 60 * 1000;
+
 const SWIPE_FIELDS =
   "Swipe_HistoryID, Swipe_Action, Created_At, UserID, BooksID, SessionsID, Request_ID";
 
@@ -54,24 +60,73 @@ async function fetchAllSwipes(userId) {
   );
 }
 
+
 async function fetchMappings(table, field, ids) {
   const rows = [];
+  const missingIds = [];
+  const now = Date.now();
 
-  for (const batch of chunks(ids)) {
-    rows.push(
-      ...(await fetchPages(() =>
-        supabaseAdmin
-          .from(table)
-          .select(`BooksID, ${field}`)
-          .in("BooksID", batch)
-          .order("BooksID", { ascending: true })
-          .order(field, { ascending: true })
-      ))
+  const uniqueIds = [
+    ...new Set(ids.map(String))
+  ];
+
+  // ตรวจสอบ Cache ของหนังสือแต่ละเล่ม
+  for (const id of uniqueIds) {
+    const key = `${table}:${field}:${id}`;
+    const cached = bookMappingCache.get(key);
+
+    if (cached && cached.expiresAt > now) {
+      rows.push(...cached.rows);
+    } else {
+      missingIds.push(id);
+    }
+  }
+
+  // Query เฉพาะหนังสือที่ไม่มี Cache
+  for (const batch of chunks(missingIds)) {
+    const fetchedRows = await fetchPages(() =>
+      supabaseAdmin
+        .from(table)
+        .select(`BooksID, ${field}`)
+        .in("BooksID", batch)
+        .order("BooksID", { ascending: true })
+        .order(field, { ascending: true })
     );
+
+    // จัดกลุ่มข้อมูลตาม BooksID
+    const grouped = new Map(
+      batch.map((id) => [String(id), []])
+    );
+
+    for (const row of fetchedRows) {
+      const id = String(row.BooksID);
+
+      if (grouped.has(id)) {
+        grouped.get(id).push(row);
+      }
+    }
+
+    // บันทึก Cache แยกตามหนังสือ
+    for (const [id, mappings] of grouped) {
+      if (mappings.length > 0) {
+        bookMappingCache.set(
+          `${table}:${field}:${id}`,
+          {
+            rows: mappings,
+            expiresAt:
+              Date.now() + BOOK_MAPPING_CACHE_TTL,
+          }
+        );
+      }
+
+      rows.push(...mappings);
+    }
   }
 
   return rows;
 }
+
+
 
 async function fetchNameMap(
   table,
@@ -80,8 +135,27 @@ async function fetchNameMap(
   ids
 ) {
   const names = new Map();
+  const missingIds = [];
+  const now = Date.now();
 
-  for (const batch of chunks([...new Set(ids)])) {
+  const uniqueIds = [
+    ...new Set(ids.map(String))
+  ];
+
+  // ตรวจสอบข้อมูลจาก Cache ก่อน
+  for (const id of uniqueIds) {
+    const key = `${table}:${id}`;
+    const cached = categoryNameCache.get(key);
+
+    if (cached && cached.expiresAt > now) {
+      names.set(id, cached.label);
+    } else {
+      missingIds.push(id);
+    }
+  }
+
+  // Query เฉพาะข้อมูลที่ไม่มีใน Cache
+  for (const batch of chunks(missingIds)) {
     const rows = await fetchPages(() =>
       supabaseAdmin
         .from(table)
@@ -97,9 +171,18 @@ async function fetchNameMap(
         typeof label === "string" &&
         label.trim()
       ) {
-        names.set(
-          String(row[idField]),
-          label.trim()
+        const id = String(row[idField]);
+        const cleanLabel = label.trim();
+
+        names.set(id, cleanLabel);
+
+        categoryNameCache.set(
+          `${table}:${id}`,
+          {
+            label: cleanLabel,
+            expiresAt:
+              Date.now() + CATEGORY_CACHE_TTL,
+          }
         );
       }
     });
@@ -107,6 +190,7 @@ async function fetchNameMap(
 
   return names;
 }
+
 
 async function existingPreferences(userId) {
   return fetchPages(() =>

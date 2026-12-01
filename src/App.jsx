@@ -1,5 +1,7 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 
+import { Toaster } from "sonner";
+
 import { Headbar } from "./components/Headbar";
 import { BottomBar } from "./components/Bottombar";
 
@@ -36,12 +38,12 @@ export default function App() {
   const showNavigation = !isAuthPage;
 
   return (
+
     <div
-      className={`min-h-screen flex flex-col w-full ${
-        isAuthPage
+      className={`min-h-screen flex flex-col w-full ${isAuthPage
           ? "bg-gradient-to-tr from-[#dce7f8] via-[#f7e4e5] to-[#fdedcd]"
           : "bg-[#FCD8CD]"
-      }`}
+        }`}
     >
       {/* Desktop และ iPad */}
       {showNavigation && (
@@ -58,9 +60,8 @@ export default function App() {
       )}
 
       <main
-        className={`w-full min-w-0 flex-1 ${
-          showNavigation ? "pb-24 md:pb-0" : ""
-        }`}
+        className={`w-full min-w-0 flex-1 ${showNavigation ? "pb-24 md:pb-0" : ""
+          }`}
       >
         <div className="mx-auto w-full min-w-0 max-w-6xl">
           <Routes>
@@ -123,8 +124,17 @@ export default function App() {
               element={<Navigate to="/home" replace />}
             />
           </Routes>
+
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+            duration={3000}
+            visibleToasts={3}
+          />
         </div>
       </main>
     </div>
+
   );
 }

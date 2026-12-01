@@ -414,9 +414,17 @@ export default function Swipeforbooks() {
       }
 
       // STEP 2: โหลด Preference หากยังไม่มี
-      
-if (!Array.isArray(pending.preferences)) {
+
+      if (!Array.isArray(pending.preferences)) {
+  const preferenceStart = performance.now();
+
   const preferenceResponse = await rebuildPreferences();
+
+  console.log(
+    "[PERFORMANCE] Rebuild Preferences:",
+    (performance.now() - preferenceStart).toFixed(2),
+    "ms"
+  );
 
   if (!Array.isArray(preferenceResponse?.preferences)) {
     throw new Error(
@@ -426,6 +434,8 @@ if (!Array.isArray(pending.preferences)) {
 
   pending.preferences = preferenceResponse.preferences;
 }
+      
+
 
 
       const recommendStart = performance.now();

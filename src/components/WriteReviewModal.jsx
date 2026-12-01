@@ -770,6 +770,16 @@ const location = useLocation();
 
       }
 
+      if (!mainCategory) {
+    setErrorMessage("กรุณาเลือกหมวดหมู่หลัก");
+    return;
+  }
+
+  if (subCategories.length < 1 || subCategories.length > 3) {
+    setErrorMessage("กรุณาเลือกหมวดหมู่รอง 1–3 หมวด");
+    return;
+  }
+
     } else if (!selectedBook?.BooksID) {
 
       setErrorMessage(
@@ -782,39 +792,7 @@ const location = useLocation();
 
     }
 
-    if (!mainCategory) {
-
-      setErrorMessage("กรุณาเลือกหมวดหมู่หนังสือ");
-
-      return;
-
-    }
-
-    // ตรวจสอบหมวดรอง
-
-    if (subCategories.length === 0) {
-
-      setErrorMessage(
-
-        "กรุณาเลือกหมวดหมู่รองอย่างน้อย 1 หมวด"
-
-      );
-
-      return;
-
-    }
-
-    if (subCategories.length > 3) {
-
-      setErrorMessage(
-
-        "เลือกหมวดหมู่รองได้สูงสุด 3 หมวด"
-
-      );
-
-      return;
-
-    }
+    
 
     if (rating < 1 || rating > 5) {
 
@@ -1756,115 +1734,7 @@ const location = useLocation();
 
                     </div>
 
-                    {/* New book cover */}
-
-                    <div className="space-y-2">
-
-                      <Label htmlFor="new-book-cover">
-
-                        รูปปกหนังสือ
-
-                      </Label>
-
-                      <Input
-
-                        id="new-book-cover"
-
-                        type="file"
-
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-
-                        onChange={handleBookCoverChange}
-
-                        required
-
-                        disabled={submitting}
-
-                      />
-
-                      <p className="text-xs text-muted-foreground">
-
-                        รองรับ JPG, PNG, WEBP และ GIF ขนาดไม่เกิน 5 MB
-
-                      </p>
-
-                      {bookCoverPreview && (
-
-                        <div className="flex items-start gap-3">
-
-                          <img
-
-                            src={bookCoverPreview}
-
-                            alt="New book cover preview"
-
-                            className="h-36 w-24 rounded-md border object-cover"
-
-                          />
-
-                          <Button
-
-                            type="button"
-
-                            variant="ghost"
-
-                            size="sm"
-
-                            onClick={() => {
-
-                              setBookCoverFile(null);
-
-                              const input = document.getElementById(
-
-                                "new-book-cover"
-
-                              );
-
-                              if (input) input.value = "";
-
-                            }}
-
-                            disabled={submitting}
-
-                          >
-
-                            <X className="mr-1 h-4 w-4" />
-
-                            ลบรูปปก
-
-                          </Button>
-
-                        </div>
-
-                      )}
-
-                    </div>
-
-                    <Button
-
-                      type="button"
-
-                      variant="ghost"
-
-                      size="sm"
-
-                      onClick={handleCancelAddBook}
-
-                      disabled={submitting}
-
-                    >
-
-                      ยกเลิกการเพิ่มหนังสือ
-
-                    </Button>
-
-                  </div>
-
-                )}
-
-              </div>
-
-              {/* Main Category */}
+                    {/* Main Category */}
 
               <div className="space-y-2">
 
@@ -2203,6 +2073,116 @@ const location = useLocation();
                 </p>
 
               </div>
+
+                    {/* New book cover */}
+
+                    <div className="space-y-2">
+
+                      <Label htmlFor="new-book-cover">
+
+                        รูปปกหนังสือ
+
+                      </Label>
+
+                      <Input
+
+                        id="new-book-cover"
+
+                        type="file"
+
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+
+                        onChange={handleBookCoverChange}
+
+                        required
+
+                        disabled={submitting}
+
+                      />
+
+                      <p className="text-xs text-muted-foreground">
+
+                        รองรับ JPG, PNG, WEBP และ GIF ขนาดไม่เกิน 5 MB
+
+                      </p>
+
+                      {bookCoverPreview && (
+
+                        <div className="flex items-start gap-3">
+
+                          <img
+
+                            src={bookCoverPreview}
+
+                            alt="New book cover preview"
+
+                            className="h-36 w-24 rounded-md border object-cover"
+
+                          />
+
+                          <Button
+
+                            type="button"
+
+                            variant="ghost"
+
+                            size="sm"
+
+                            onClick={() => {
+
+                              setBookCoverFile(null);
+
+                              const input = document.getElementById(
+
+                                "new-book-cover"
+
+                              );
+
+                              if (input) input.value = "";
+
+                            }}
+
+                            disabled={submitting}
+
+                          >
+
+                            <X className="mr-1 h-4 w-4" />
+
+                            ลบรูปปก
+
+                          </Button>
+
+                        </div>
+
+                      )}
+
+                    </div>
+
+                    <Button
+
+                      type="button"
+
+                      variant="ghost"
+
+                      size="sm"
+
+                      onClick={handleCancelAddBook}
+
+                      disabled={submitting}
+
+                    >
+
+                      ยกเลิกการเพิ่มหนังสือ
+
+                    </Button>
+
+                  </div>
+
+                )}
+
+              </div>
+
+              
 
               {/* Rating */}
 
