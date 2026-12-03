@@ -14,9 +14,12 @@ import {
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "../context/AuthContext";
+import { LogIn } from "lucide-react";
 
 export const Headbar = () => {
   const location = useLocation();
+  const { session, loading } = useAuth();
 
   // ======================================================
   // ข้อมูลรูปโปรไฟล์
@@ -30,6 +33,11 @@ export const Headbar = () => {
   // ======================================================
 
   useEffect(() => {
+    if (loading || !session) {
+  setProfile(null);
+  setUserName("J");
+  return;
+}
     let active = true;
 
     const loadProfile = async () => {
@@ -77,7 +85,7 @@ export const Headbar = () => {
     return () => {
       active = false;
     };
-  }, [location.pathname]);
+  }, [location.pathname, session, loading]);
 
   const navigation = [
     { label: "Home", icon: Compass, path: "/home" },
@@ -135,25 +143,42 @@ export const Headbar = () => {
         </nav>
 
         {/* Notification and Profile */}
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="การแจ้งเตือน"
-            className="rounded-xl text-[#85676A]"
-          >
-            <Bell className="size-5" />
-          </Button>
+<div className="flex shrink-0 items-center gap-2">
+  {!loading && (
+    session ? (
+      <>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="การแจ้งเตือน"
+          className="rounded-xl text-[#85676A]"
+        >
+          <Bell className="size-5" />
+        </Button>
 
-          {/* รูปโปรไฟล์ ไม่มีกรอบ */}
-          <Link to="/settings">
-            <UserAvatar
-              avatarUrl={profile?.User_Avatar_URL}
-              userName={profile?.User_Name || userName}
-              size={40}
-            />
-          </Link>
-        </div>
+        <Link to="/settings">
+          <UserAvatar
+            avatarUrl={profile?.User_Avatar_URL}
+            userName={profile?.User_Name || userName}
+            size={40}
+          />
+        </Link>
+      </>
+    ) : (
+      <Link
+        to="/Login"
+        state={{ from: location }}
+      >
+        <Button
+          className="gap-2 rounded-xl bg-[#D99BA0] text-white hover:bg-[#C9868C]"
+        >
+          <LogIn className="size-4" />
+          Log in
+        </Button>
+      </Link>
+    )
+  )}
+</div>
       </div>
     </header>
   );

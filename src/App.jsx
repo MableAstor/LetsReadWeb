@@ -23,6 +23,7 @@ import LeaderboardPage from "./pages/Leaderboard";
 import SettingsPage from "./pages/SettingsPage";
 import ViralBooksPage from "./pages/ViralBooksPage";
 import EditProfilePage from "./pages/EditProfilePage";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 export default function App() {
   const location = useLocation();
@@ -75,14 +76,14 @@ export default function App() {
             <Route path="/home" element={<HomePage />} />
             <Route path="/feed" element={<FeedPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
-            <Route path="/swipe" element={<SwipePage />} />
-            <Route path="/swipeforbooks" element={<Swipeforbooks />} />
-            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/swipe" element={<ProtectedRoute><SwipePage /></ProtectedRoute>} />
+            <Route path="/swipeforbooks" element={<ProtectedRoute><Swipeforbooks /></ProtectedRoute>} />
+            <Route path="/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
 
             {/* โปรไฟล์ส่วนตัวของผู้ใช้งาน */}
             <Route
               path="/profile"
-              element={<ProfilePage />}
+              element={<ProtectedRoute><ProfilePage /></ProtectedRoute>}
             />
 
             {/* โปรไฟล์สาธารณะของสมาชิกคนอื่น */}
@@ -91,7 +92,7 @@ export default function App() {
               element={<PublicProfilePage />}
             />
 
-            <Route path="/Result" element={<ResultPage />} />
+            <Route path="/Result" element={<ProtectedRoute><ResultPage /></ProtectedRoute>} />
 
             {/* หน้าหนังสือ */}
             <Route
@@ -103,13 +104,13 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/reading" element={<SettingsPage />} />
             <Route path="/settings/appearance" element={<SettingsPage />} />
-            <Route path="/settings/notifications" element={<SettingsPage />} />
-            <Route path="/settings/account" element={<SettingsPage />} />
+            <Route path="/settings/notifications" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/settings/account" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/settings/about" element={<SettingsPage />} />
-            <Route path="/settings/profile" element={<SettingsPage />} />
+            <Route path="/settings/profile" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route
               path="/settings/profile/edit"
-              element={<EditProfilePage />}
+              element={<ProtectedRoute><EditProfilePage /></ProtectedRoute>}
             />
 
             {/* Authentication */}

@@ -35,6 +35,11 @@ import topthreeNOV from "../assets/running-dogs-and-paws-frame.png";
 import toponeDEC from "../assets/red-cat-yarn-frame.png.png";
 import toptwoDEC from "../assets/green-leaves-and-blue-clouds-frame.png";
 import topthreeDEC from "../assets/golden-thorn-vines-frame.png";
+import useRequireAuth from "../hooks/useRequireAuth";
+import {
+  notifySuccess,
+  notifyError,
+} from "../utils/notification";
 
 const API_URL =
   (import.meta.env.VITE_API_URL || "http://localhost:5000")
@@ -57,8 +62,8 @@ export default function ReviewCard({
   selectedTag,
   onTagClick,
 }) {
-  //กดดูโปรไฟล์ผู้อื่น
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const requireLogin = useRequireAuth();
   // Like
   const [likeCount, setLikeCount] = useState(
     Number(review?.Like_Count) || 0
@@ -179,11 +184,17 @@ const tags = [
   const normalizeTag = (value) =>
     String(value ?? "").trim().toLowerCase();
 
-  // LIKE / UNLIKE
+  // LIKE / UNLIKEฃ
+  
   const handleLike = async () => {
-    if (liking || !review.ReviewsID) return;
+  if (liking || !review.ReviewsID) return;
 
-    setLiking(true);
+  // ตรวจสอบการเข้าสู่ระบบ
+  if (!requireLogin()) return;
+
+  setLiking(true);
+
+  // โค้ดเดิมต่อจากนี้
 
     try {
       const {
@@ -194,9 +205,9 @@ const tags = [
       if (sessionError) throw sessionError;
 
       if (!session?.access_token) {
-        alert("กรุณาเข้าสู่ระบบก่อนกดใจ");
-        return;
-      }
+  notifyError("ไม่พบสถานะการเข้าสู่ระบบ กรุณาลองใหม่");
+  return;
+}
 
       const response = await fetch(
         `${API_URL}/reviews/${review.ReviewsID}/like`,
@@ -230,9 +241,14 @@ const tags = [
 
   // SAVE / UNSAVE
   const handleSave = async () => {
-    if (saving || !review.ReviewsID) return;
+  if (saving || !review.ReviewsID) return;
 
-    setSaving(true);
+  // ตรวจสอบการเข้าสู่ระบบ
+  if (!requireLogin()) return;
+
+  setSaving(true);
+
+  // โค้ดเดิมต่อจากนี้
 
     try {
       const {
@@ -243,9 +259,9 @@ const tags = [
       if (sessionError) throw sessionError;
 
       if (!session?.access_token) {
-        alert("กรุณาเข้าสู่ระบบก่อนบันทึกรีวิว");
-        return;
-      }
+  notifyError("ไม่พบสถานะการเข้าสู่ระบบ กรุณาลองใหม่");
+  return;
+}
 
       const response = await fetch(
         `${API_URL}/reviews/${review.ReviewsID}/save`,
@@ -268,6 +284,12 @@ const tags = [
       }
 
       setSaved(Boolean(result.saved));
+
+notifySuccess(
+  result.saved
+    ? "บันทึกรีวิวสำเร็จ"
+    : "นำรีวิวออกจากรายการบันทึกแล้ว"
+);
 
       // ตรวจสอบรางวัลเมื่อบันทึกสำเร็จ
       if (result.saved) {
@@ -379,7 +401,7 @@ const tags = [
       }
 
       await navigator.clipboard.writeText(url);
-      alert("คัดลอกลิงก์รีวิวแล้ว");
+      notifySuccess("คัดลอกลิงก์รีวิวแล้ว");
       setShareOpen(false);
     } catch (error) {
       console.error(

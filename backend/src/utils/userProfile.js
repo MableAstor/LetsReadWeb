@@ -49,16 +49,29 @@ export async function getOrCreateUserProfile(authUser) {
     if (emailError) throw emailError;
 
     if (emailUser) {
-      const { data, error } = await supabaseAdmin
-        .from("User")
-        .update({ auth_user_id: authUser.id })
-        .eq("UserID", emailUser.UserID)
-        .select(columns)
-        .single();
+  if (emailUser.auth_user_id) {
+    throw new Error(
+      "บัญชีนี้ถูกเชื่อมกับผู้ใช้อื่นแล้ว"
+    );
+  }
 
-      if (error) throw error;
-      return data;
-    }
+  if (!authUser.email_confirmed_at) {
+    throw new Error(
+      "กรุณายืนยันอีเมลก่อนเชื่อมบัญชี"
+    );
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("User")
+    .update({ auth_user_id: authUser.id })
+    .eq("UserID", emailUser.UserID)
+    .is("auth_user_id", null)
+    .select(columns)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
   }
 
   // สร้างโปรไฟล์ใหม่ โดยไม่เก็บรหัสผ่านในตาราง User

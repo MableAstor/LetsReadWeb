@@ -8,7 +8,10 @@ import {
   ChevronRight,
   ShieldCheck,
   Info,
+  LogIn,
+  UserRound,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import SettingsLayout from "../components/SettingsLayout";
 import UserAvatar from "../components/UserAvatar";
@@ -82,6 +85,7 @@ function SettingRow({ icon: Icon, label, description, children }) {
 export default function SettingsPage() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { session, loading: authLoading } = useAuth();
   const [user, setUser] = useState(null);
   const [username, setUsername] = useState("");
   const [profile, setProfile] = useState(null);
@@ -101,6 +105,19 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!session) {
+      setUser(null);
+      setProfile(null);
+      setUsername("");
+      setPendingEmail("");
+      setNewEmail("");
+      setPassword("");
+      setConfirmPassword("");
+      setMessage("");
+      setMessageError(false);
+      return;
+    }
     let mounted = true;
     supabase.auth.getUser().then(({ data, error }) => {
       if (!mounted) return;
@@ -131,7 +148,7 @@ export default function SettingsPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [session, authLoading]);
 
   // Supabase Auth handles email-change confirmation; do not treat the request as completed.
   const changeEmail = async (event) => {
@@ -222,6 +239,58 @@ export default function SettingsPage() {
 
   const [title, description] =
     pageInfo[pathname] ?? pageInfo["/settings/about"];
+
+  if (authLoading) {
+    return (
+      <SettingsLayout title={title} description={description}>
+        <div className="py-10 text-center text-sm text-[#A36D70]">
+          กำลังโหลดข้อมูล...
+        </div>
+      </SettingsLayout>
+    );
+  }
+
+  if (!session && (pathname === "/settings" || pathname === "/settings/")) {
+    return (
+      <SettingsLayout title="ตั้งค่า" description="บัญชีและข้อมูลแอปพลิเคชัน">
+        <div className="space-y-6">
+          <div className="flex flex-col items-center gap-4 rounded-3xl border border-[#F0E1DA] bg-[#FFF8F5] p-6 text-center shadow-sm">
+            <div className="flex size-20 items-center justify-center rounded-full bg-[#F3D5C9] text-[#A36D70]">
+              <UserRound className="size-9" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-[#352923]">Welcome, Reader!</h2>
+              <p className="mt-2 text-sm text-[#98777A]">
+                เข้าสู่ระบบเพื่อค้นหาหนังสือที่เหมาะกับคุณ บันทึกหนังสือ และแบ่งปันรีวิว
+              </p>
+            </div>
+            <Button onClick={() => navigate("/Login", { state: { from: "/settings" } })}
+              className="h-11 w-full gap-2 rounded-xl bg-[#A36D70] text-white hover:bg-[#8F5C60]">
+              <LogIn className="size-4" /> เข้าสู่ระบบ
+            </Button>
+            <Button variant="outline" onClick={() => navigate("/Signin", { state: { from: "/settings" } })}
+              className="h-11 w-full rounded-xl border-[#D9AAA5] text-[#A36D70] hover:bg-[#FBEAE4]">
+              สมัครสมาชิก
+            </Button>
+          </div>
+          <div>
+            <h2 className="mb-3 text-base font-bold text-[#352923]">ข้อมูลทั่วไป</h2>
+            <button type="button" onClick={() => navigate("/settings/about")}
+              className="flex w-full items-center gap-3 rounded-2xl border border-[#F0E1DA] bg-white p-4 text-left transition hover:bg-[#FFF8F5]">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#FBEAE4] text-[#A36D70]">
+                <Info className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-[#352923]">เกี่ยวกับ Let's Read</span>
+                <span className="mt-1 block text-xs text-gray-500">ข้อมูลแอปพลิเคชัน</span>
+              </span>
+              <ChevronRight className="size-4 text-gray-400" />
+            </button>
+          </div>
+        </div>
+      </SettingsLayout>
+    );
+  }
 
   return (
     <SettingsLayout title={title} description={description}>

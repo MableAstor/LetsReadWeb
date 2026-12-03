@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import useRequireAuth from "../hooks/useRequireAuth";
 
 import { supabase } from "../lib/supabase";
 
@@ -40,8 +40,7 @@ const normalizeTag = (value) =>
   String(value ?? "").trim().toLowerCase();
 
 export default function FeedPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const requireLogin = useRequireAuth();
 
   // States
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -50,42 +49,14 @@ export default function FeedPage() {
   const [loadingReviews, setLoadingReviews] = useState(true);
   const [feedError, setFeedError] = useState("");
 
-  // ตรวจสอบการเข้าสู่ระบบ
-  const requireLogin = useCallback(async () => {
-    try {
-      const {
-        data: { session },
-        error,
-      } = await supabase.auth.getSession();
-
-      if (error) throw error;
-
-      if (!session) {
-        navigate("/Login", {
-          state: { from: location.pathname },
-        });
-
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("[Feed] Login error:", error);
-
-      alert("ไม่สามารถตรวจสอบสถานะเข้าสู่ระบบได้");
-
-      return false;
-    }
-  }, [navigate, location.pathname]);
+  
 
   // เปิดหน้าต่างเขียนรีวิว
-  const handleOpenReview = async () => {
-    const isLoggedIn = await requireLogin();
+  const handleOpenReview = () => {
+  if (!requireLogin()) return;
 
-    if (!isLoggedIn) return;
-
-    setIsReviewOpen(true);
-  };
+  setIsReviewOpen(true);
+};
 
   // โหลดรีวิวจาก Backend
   const loadReviews = useCallback(async () => {

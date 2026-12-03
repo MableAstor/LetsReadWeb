@@ -1,6 +1,8 @@
-
 import express from "express";
-import { supabase, supabaseAdmin } from "../config/supabase.js";
+import { supabase } from "../config/supabase.js";
+import { getOrCreateUserProfile } from "../utils/userProfile.js";
+
+export { getOrCreateUserProfile };
 
 const router = express.Router();
 
@@ -8,98 +10,6 @@ const router = express.Router();
 // HELPER: GET OR CREATE USER PROFILE
 // เชื่อม Supabase Auth กับตาราง User ด้วย auth_user_id
 // ======================================================
-export async function getOrCreateUserProfile(authUser) {
-  if (!authUser?.id) {
-    throw new Error("ไม่พบข้อมูลผู้ใช้จาก Supabase Auth");
-  }
-
-  const email = authUser.email;
-
-  const metadataName =
-    authUser.user_metadata?.User_Name ||
-    authUser.user_metadata?.username ||
-    authUser.user_metadata?.full_name ||
-    authUser.user_metadata?.name ||
-    (email ? email.split("@")[0] : "User");
-
-  // ค้นหาผู้ใช้ด้วย Auth UUID
-  const { data: existingUser, error: findError } = await supabaseAdmin
-    .from("User")
-    .select("UserID, auth_user_id, User_Name, User_Email")
-    .eq("auth_user_id", authUser.id)
-    .maybeSingle();
-
-  if (findError) {
-    throw findError;
-  }
-
-  if (existingUser) {
-    // อัปเดตอีเมลเมื่อมีการเปลี่ยนแปลง
-    const { data: updatedUser, error: updateError } =
-      await supabaseAdmin
-        .from("User")
-        .update({
-          User_Email: email || existingUser.User_Email,
-        })
-        .eq("UserID", existingUser.UserID)
-        .select("UserID, auth_user_id, User_Name, User_Email")
-        .single();
-
-    if (updateError) {
-      throw updateError;
-    }
-
-    return updatedUser;
-  }
-
-  // ตรวจสอบว่ามีผู้ใช้เดิมที่ใช้อีเมลนี้หรือไม่
-  const { data: emailUser, error: emailError } = await supabaseAdmin
-    .from("User")
-    .select("UserID, auth_user_id, User_Name, User_Email")
-    .eq("User_Email", email)
-    .maybeSingle();
-
-  if (emailError) {
-    throw emailError;
-  }
-
-  if (emailUser) {
-    // ผูก Auth UUID กับผู้ใช้เดิม
-    const { data: linkedUser, error: linkError } =
-      await supabaseAdmin
-        .from("User")
-        .update({
-          auth_user_id: authUser.id,
-        })
-        .eq("UserID", emailUser.UserID)
-        .select("UserID, auth_user_id, User_Name, User_Email")
-        .single();
-
-    if (linkError) {
-      throw linkError;
-    }
-
-    return linkedUser;
-  }
-
-  // สร้างโปรไฟล์ผู้ใช้ใหม่
-  // ไม่บันทึกรหัสผ่านจาก Supabase Auth ลง User_password
-  const { data: newUser, error: insertError } = await supabaseAdmin
-    .from("User")
-    .insert({
-      auth_user_id: authUser.id,
-      User_Name: metadataName,
-      User_Email: email,
-    })
-    .select("UserID, auth_user_id, User_Name, User_Email")
-    .single();
-
-  if (insertError) {
-    throw insertError;
-  }
-
-  return newUser;
-}
 
 // ======================================================
 // LOGIN
@@ -184,7 +94,7 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    if (data.user) {
+    if (data.user && data.session) {
       const userProfile = await getOrCreateUserProfile({
         ...data.user,
         email: data.user.email || email,

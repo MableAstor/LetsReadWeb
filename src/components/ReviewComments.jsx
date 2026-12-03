@@ -2,10 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { MessageCircle, Send, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./ui/button";
+import { useAuth } from "../context/AuthContext";
+import useRequireAuth from "../hooks/useRequireAuth";
+
+import {
+  notifySuccess,
+  confirmAction,
+} from "../utils/notification";
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "") + "/api/auth";
 
 export default function ReviewComments({ reviewId }) {
+  const { session, loading: authLoading } = useAuth();
+  const requireLogin = useRequireAuth();
+
+  // States เดิมทั้งหมด
   const [comments, setComments] = useState([]);
   const [expanded, setExpanded] = useState(false);
   const [sort, setSort] = useState("latest");
@@ -35,11 +46,18 @@ export default function ReviewComments({ reviewId }) {
   useEffect(() => { load(); }, [load]);
 
   const submit = async (event) => {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content || busy) return;
-    setBusy(true);
-    setError("");
+  event.preventDefault();
+
+  if (!requireLogin()) return;
+
+  const content = draft.trim();
+
+  if (!content || busy) return;
+
+  setBusy(true);
+  setError("");
+
+  // โค้ดเดิมต่อจากนี้
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) { setError("กรุณาเข้าสู่ระบบก่อนแสดงความคิดเห็น"); return; }
@@ -51,14 +69,26 @@ export default function ReviewComments({ reviewId }) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.success === false) throw new Error(result.message || "ส่งความคิดเห็นไม่สำเร็จ");
       setDraft("");
-      await load();
+notifySuccess("ส่งความคิดเห็นสำเร็จ");
+await load();
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
 
   const remove = async (commentId) => {
-    if (busy || !window.confirm("ลบความคิดเห็นนี้ใช่ไหม?")) return;
-    setBusy(true);
+  if (busy || !requireLogin()) return;
+
+  const confirmed = await confirmAction({
+    title: "ลบความคิดเห็น",
+    text: "คุณต้องการลบความคิดเห็นนี้ใช่ไหม?",
+    confirmText: "ลบความคิดเห็น",
+    cancelText: "ยกเลิก",
+    confirmColor: "#D99BA0",
+  });
+
+  if (!confirmed) return;
+
+  setBusy(true);
     setError("");
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -115,10 +145,42 @@ export default function ReviewComments({ reviewId }) {
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-xs text-red-600">{error} <button type="button" onClick={load} className="underline">ลองใหม่</button></p>}
-      <form onSubmit={submit} className="mt-3 flex items-end gap-2">
-        <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} rows={1} placeholder="เขียนความคิดเห็น..." aria-label="เขียนความคิดเห็น" className="min-h-10 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-[#F1D9D2] bg-white px-3 py-2 text-sm outline-none focus:border-[#D99BA0]" />
-        <Button type="submit" size="sm" disabled={busy || !draft.trim()} className="h-10 rounded-xl bg-[#D99BA0] text-white hover:bg-[#C9868C]"><Send className="h-4 w-4" /> ส่ง</Button>
-      </form>
+      {!authLoading && (
+  session ? (
+    <form
+      onSubmit={submit}
+      className="mt-3 flex items-end gap-2"
+    >
+      <textarea
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={1000}
+        rows={1}
+        placeholder="เขียนความคิดเห็น..."
+        aria-label="เขียนความคิดเห็น"
+        className="min-h-10 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-[#F1D9D2] bg-white px-3 py-2 text-sm outline-none focus:border-[#D99BA0]"
+      />
+
+      <Button
+        type="submit"
+        size="sm"
+        disabled={busy || !draft.trim()}
+        className="h-10 rounded-xl bg-[#D99BA0] text-white hover:bg-[#C9868C]"
+      >
+        <Send className="h-4 w-4" />
+        ส่ง
+      </Button>
+    </form>
+  ) : (
+    <button
+      type="button"
+      onClick={() => requireLogin()}
+      className="mt-3 w-full rounded-xl border border-dashed border-[#EBCDC7] bg-[#FFF8F5] px-4 py-3 text-center text-xs text-[#B77D80] transition hover:bg-[#F9DFE0]"
+    >
+      เข้าสู่ระบบเพื่อร่วมแสดงความคิดเห็น
+    </button>
+  )
+)}
     </section>
   );
 }
